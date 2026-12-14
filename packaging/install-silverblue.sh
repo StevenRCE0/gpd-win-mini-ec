@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Install gpd-win-mini-ec as a single Fedora Silverblue akmod layer.
+# Usage:
+#   ./packaging/install-silverblue.sh          # install from Fedora COPR (default)
+#   ./packaging/install-silverblue.sh --local  # install locally built RPMs from dist/
 # Reuses an existing enrolled MOK key from ~/gpd-kbd-hack/mok/ if /etc/pki/akmods
 # is not yet configured, and removes the temporary manual systemd unit if present.
 set -euo pipefail
@@ -7,11 +10,14 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(dirname "$HERE")"
 DIST="$REPO/dist"
+MODE="${1:---copr}"
 
-if ! ls "$DIST"/akmod-gpd-win-mini-ec-*.rpm >/dev/null 2>&1 || \
-   ! ls "$DIST"/gpd-win-mini-ec-kmod-common-*.rpm >/dev/null 2>&1; then
-    echo "== Building akmod RPMs first =="
-    "$HERE/build-akmod.sh"
+if [[ "$MODE" == "--local" ]]; then
+    if ! ls "$DIST"/akmod-gpd-win-mini-ec-*.rpm >/dev/null 2>&1 || \
+       ! ls "$DIST"/gpd-win-mini-ec-kmod-common-*.rpm >/dev/null 2>&1; then
+        echo "== Building akmod RPMs first =="
+        "$HERE/build-akmod.sh"
+    fi
 fi
 
 echo "== 1/3: Checking /etc/pki/akmods Secure Boot signing key =="
@@ -52,10 +58,18 @@ if [[ -d /var/lib/gpd-win-mini-ec ]]; then
     sudo semanage fcontext -d '/var/lib/gpd-win-mini-ec(/.*)?' 2>/dev/null || true
 fi
 
-echo "== 3/3: Layering akmod-gpd-win-mini-ec via rpm-ostree =="
-sudo rpm-ostree install \
-    "$DIST"/gpd-win-mini-ec-kmod-common-*.rpm \
-    "$DIST"/akmod-gpd-win-mini-ec-*.rpm
+echo "== 3/3: Layering akmod-gpd-win-mini-ec via rpm-ostree ($MODE) =="
+if [[ "$MODE" == "--local" ]]; then
+    sudo rpm-ostree install \
+        "$DIST"/gpd-win-mini-ec-kmod-common-*.rpm \
+        "$DIST"/akmod-gpd-win-mini-ec-*.rpm
+else
+    VER="$(rpm -E %fedora)"
+    sudo curl -fsSL \
+        "https://copr.fedorainfracloud.org/coprs/stevenrce0/gpd-win-mini-ec/repo/fedora-${VER}/stevenrce0-gpd-win-mini-ec-fedora-${VER}.repo" \
+        -o /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:stevenrce0:gpd-win-mini-ec.repo
+    sudo rpm-ostree install akmod-gpd-win-mini-ec
+fi
 
 echo
 echo "Done! Reboot to activate the new Silverblue deployment:"
