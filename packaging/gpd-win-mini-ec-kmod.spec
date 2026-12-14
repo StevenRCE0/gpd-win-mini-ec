@@ -17,6 +17,7 @@ BuildRequires:  %{_bindir}/kmodtool
 BuildRequires:  gcc
 BuildRequires:  make
 BuildRequires:  elfutils-libelf-devel
+BuildRequires:  systemd-rpm-macros
 
 # Expand kmodtool subpackages (akmod-gpd-win-mini-ec or kmod-gpd-win-mini-ec-<kver>)
 %{expand:%(kmodtool --target %{_target_cpu} --repo fedora --kmodname %{kmod_name} %{?buildforkernels:--%{buildforkernels}} %{?kernels:--for-kernels "%{?kernels}"} 2>/dev/null)}
