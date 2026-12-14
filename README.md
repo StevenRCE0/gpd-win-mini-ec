@@ -11,12 +11,13 @@ It replaces `gpd_fan` as the single mutex-serialized owner of EC I/O ports `0x4E
 
 ## Quick Start (Fedora COPR)
 
-> **Secure Boot:** If you haven't enrolled an `akmods` MOK key yet, generate and import one first (once per machine), then reboot through **Enroll MOK** in MokManager:
-> ```bash
-> sudo kmodgenca -a
-> sudo mokutil --import /etc/pki/akmods/certs/public_key.der
-> ```
-> *(On Silverblue, install `akmod-gpd-win-mini-ec` first if `kmodgenca` isn't present yet, enroll the key, then `rpm-ostree` / `akmods` will sign on rebuild.)*
+> **Secure Boot:**
+> - On **Fedora Workstation**, generate and enroll an `akmods` MOK key once per machine, then reboot through **Enroll MOK** in MokManager:
+>   ```bash
+>   sudo kmodgenca -a
+>   sudo mokutil --import /etc/pki/akmods/certs/public_key.der
+>   ```
+> - On **Fedora Silverblue / Kinoite**, `rpm-ostree` runs `akmods-ostree-post` in an isolated sandbox that cannot read host `/etc/pki/akmods/`. Package your local MOK key into a local `akmods-keys` RPM (for example using [silverblue-akmods-keys](https://github.com/CheariX/silverblue-akmods-keys)) and layer it alongside `akmod-gpd-win-mini-ec` so every kernel upgrade signs automatically.
 
 ### Fedora Silverblue / Kinoite (Atomic)
 
