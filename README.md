@@ -9,6 +9,36 @@ It replaces `gpd_fan` as the single mutex-serialized owner of EC I/O ports `0x4E
 - **Live `Fn+Space` sync** — physical `Fn+Space` toggles still work and sync back to UPower/GNOME OSD within 500 ms.
 - **Hardware safety intact** — lid-close and suspend/S0 gating stay enforced by the EC firmware itself; no EC flash is modified.
 
+## Quick Start (Fedora COPR)
+
+> **Secure Boot:** If you haven't enrolled an `akmods` MOK key yet, generate and import one first (once per machine), then reboot through **Enroll MOK** in MokManager:
+> ```bash
+> sudo kmodgenca -a
+> sudo mokutil --import /etc/pki/akmods/certs/public_key.der
+> ```
+> *(On Silverblue, install `akmod-gpd-win-mini-ec` first if `kmodgenca` isn't present yet, enroll the key, then `rpm-ostree` / `akmods` will sign on rebuild.)*
+
+### Fedora Silverblue / Kinoite (Atomic)
+
+```bash
+VER="$(rpm -E %fedora)"
+sudo curl -fsSL "https://copr.fedorainfracloud.org/coprs/stevenrce0/gpd-win-mini-ec/repo/fedora-${VER}/stevenrce0-gpd-win-mini-ec-fedora-${VER}.repo" \
+  -o /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:stevenrce0:gpd-win-mini-ec.repo
+sudo rpm-ostree install akmod-gpd-win-mini-ec
+systemctl reboot
+```
+
+### Fedora Workstation
+
+```bash
+sudo dnf copr enable stevenrce0/gpd-win-mini-ec
+sudo dnf install akmod-gpd-win-mini-ec
+sudo akmods --force
+systemctl reboot
+```
+
+After reboot, open **GNOME Quick Settings** for the native **Keyboard** backlight slider, or check `cat /sys/bus/platform/devices/gpd_win_mini_ec/kbd_status`.
+
 ## Verified EC Register Map (ITE IT5570E)
 
 Accessed via the ITE SuperIO/EC indirect RAM sequence on I/O ports `0x4E` / `0x4F` (same protocol as mainline `drivers/hwmon/gpd-fan.c`):
@@ -25,30 +55,19 @@ Accessed via the ITE SuperIO/EC indirect RAM sequence on I/O ports `0x4E` / `0x4
 
 Verified against IT5570E firmware disassembly and live hardware on GPD Win Mini 2024 (`G1617-01`, Ryzen 7 8840U, BIOS `1.06`, EC `2.15`).
 
-## Fedora / Fedora Silverblue Installation (akmod)
+## Building from Source (Local akmod)
 
 Packaging as a Fedora `akmod` RPM lets `akmods` automatically rebuild and MOK-sign the module on every kernel update as a single Silverblue layer.
 
-### 1. Build the akmod RPM (or install from COPR)
+### 1. Build the akmod RPMs
 
 ```bash
 ./packaging/build-akmod.sh
 ```
 
-This produces `dist/akmod-gpd-win-mini-ec-*.rpm` and `dist/gpd-win-mini-ec-kmod-*.src.rpm` inside a Fedora container without polluting the host.
+This produces `dist/akmod-gpd-win-mini-ec-*.rpm`, `dist/gpd-win-mini-ec-kmod-common-*.rpm`, and `dist/gpd-win-mini-ec-kmod-*.src.rpm` inside a Fedora container without polluting the host.
 
-### 2. Secure Boot MOK key (one-time)
-
-If you haven't enrolled an `akmods` MOK key yet:
-
-```bash
-sudo kmodgenca -a
-sudo mokutil --import /etc/pki/akmods/certs/public_key.der
-```
-
-Reboot and complete **Enroll MOK** in UEFI MokManager. *(If you already enrolled a custom MOK key, place it at `/etc/pki/akmods/private/private_key.priv` and `/etc/pki/akmods/certs/public_key.der`.)*
-
-### 3. Install
+### 2. Install local RPMs
 
 On **Fedora Silverblue / Kinoite** (or run `./packaging/install-silverblue.sh`):
 ```bash
